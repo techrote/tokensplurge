@@ -1,0 +1,7 @@
+# Review checkpoint
+
+Independent team adaptation of [Soft Landing S029](https://github.com/techrote/tokensplurge/blob/d7517dc9c84d32c85428fe9568a53c6fb9f38da8/salvage/029-soft-landing.html), source blob `9606d990daf2987096f085d2e6eccc251eb12ca2`. Open `index.html` directly.
+
+- Chrome 159 isolated on Windows: genuine Start, visible burn and fuel change, deliberate crash, and Retry at 1100×760 keyboard, 390×700 portrait touch emulation, and 667×375 landscape touch emulation. Initial landscape omitted the Burn control because the viewport was wider than the phone breakpoint. The reviewed snapshot displays touch controls by coarse pointer as well as by width; the same landscape test passed afterward.
+- Independent feedback pilot landed all three authored engine routes (549, 758 and 836 ticks, with fuel left 78.07, 45.33 and 27.14). This is engine feasibility with controller gains selected on these known courses, not a claim about human difficulty.
+- Node known contact and geometry witnesses pass, including signed full-turn orientation wrap. Browser first-action/loss/retry is distinct from the full engine campaign; not tested on a physical touchscreen or other browsers. Solo adaptation not included.
