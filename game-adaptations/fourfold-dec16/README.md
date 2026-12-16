@@ -14,3 +14,10 @@ The four original examples were copied from d7517dc9c84d32c85428fe9568a53c6fb9f3
 ## Verification
 - Isolated Chromium: Slingshot drag, first win and Next; Marble actual Start (computed display none), first win and Next (overlay hidden again); Cord cut and R restart; square-cycle steering, collision and retry, plus all eight spawn configs and final-map steering/restart; Hex 60-degree Q/E, five-map selector, pause/resume, end and retry on the last map.
 - Not a complete campaign playthrough or physical touch-device qualification.
+
+## Flight pinball variants
+
+- [Portrait v2](../flight-pinball-portrait/index.html): plunger, gravity, collision scoring and stronger W/Q/E ship controls.
+- [Widebody](../flight-pinball-widebody/index.html): three 900×600 tables, two banks and bonus balls that never consume a ship life.
+
+Both are exact standalone files delivered in chat. Earlier incomplete Flight drafts are not the playable pinball variants. Chrome and engine smoke covered controls and initial behaviors, not full campaign completion.
