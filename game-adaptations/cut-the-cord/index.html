@@ -158,7 +158,7 @@ function show(kind){running=false;modal.hidden=false;if(kind==='win'){let lastLe
 function inputCut(){if(running&&state&&state.attached!==false)cut=true}
 function restart(){if(running||state)begin()}
 action.onclick=()=>{if(state&&state.phase==='win'&&i<levels.length-1)i++;else if(state&&state.phase==='win')i=0;begin()};
-window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();inputCut()}if(e.key.toLowerCase()==='r'&&!e.repeat)restart()});
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&running){e.preventDefault();inputCut()}if(e.key.toLowerCase()==='r'&&!e.repeat)restart()});
 stage.addEventListener('pointerdown',e=>{if(!running||!modal.hidden)return;e.preventDefault();stage.setPointerCapture?.(e.pointerId);inputCut()});stage.addEventListener('pointerup',e=>{try{stage.releasePointerCapture(e.pointerId)}catch(_){} });stage.addEventListener('pointercancel',()=>{cut=false});window.addEventListener('blur',()=>{cut=false});
 function frame(now){frameId=null;if(!running)return;acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=1/120){state=GameCore.step(state,{cut,cutIndex:0,restart:false},1/120)||state;cut=false;acc-=1/120}draw();if(state.phase==='win'||state.phase==='loss'){show(state.phase);return}frameId=requestAnimationFrame(frame)}
 function circle(x,y,r,fill,stroke){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
