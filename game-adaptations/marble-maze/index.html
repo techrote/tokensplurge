@@ -75,6 +75,11 @@
     var damping = Math.exp(-dt * (brake ? 8.5 : 1.15));
     state.vx *= damping; state.vy *= damping;
     state.x += state.vx * dt; state.y += state.vy * dt;
+    // Once the marble is fully off the board, use the ordinary checkpoint retry.
+    var r = state.radius;
+    if (state.x < -r || state.x > WIDTH + r || state.y < -r || state.y > HEIGHT + r) {
+      state.phase = 'loss'; state.vx = state.vy = 0; return;
+    }
     var walls = level.walls || [];
     for (var i = 0; i < walls.length; i++) collideWall(state, walls[i]);
     for (var j = 0, holes = level.holes || []; j < holes.length; j++) {
@@ -192,7 +197,7 @@ function show(kind){running=false;overlay.hidden=false;let end=stage===levels.le
 function activate(kind){if(kind==='title'){stage=0;start(true)}else if(kind==='win'){stage=(stage+1)%levels.length;start(true)}else start(false)}
 function start(fresh){if(!levels.length||!core){card.innerHTML='<h2>Loading course…</h2>';return}if(fresh||!state)state=core.create(levels[stage]);else if(state.phase==='loss'){core.step(state,{restart:true},0);core.step(state,{restart:false},0);} if(state.phase==='ready')state.phase='play';running=true;overlay.hidden=true;label();last=performance.now();acc=0;hint.textContent=stage===0?'First move: tilt right gently, then brake for the bend.':'Reach the glowing basin.'}
 function axes(){input.x=(held.has('ArrowRight')||held.has('d')?1:0)-(held.has('ArrowLeft')||held.has('a')?1:0);input.y=(held.has('ArrowDown')||held.has('s')?1:0)-(held.has('ArrowUp')||held.has('w')?1:0);input.brake=held.has(' ')||held.has('brake')}
-addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();held.add(k);axes();if(k==='Enter'&&!running&&!e.repeat){e.preventDefault();card.querySelector('button')?.click()}});addEventListener('keyup',e=>{held.delete(e.key.length===1?e.key.toLowerCase():e.key);axes()});
+addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(!running&&(k==='Enter'||k===' ')&&e.target?.closest?.('button'))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();held.add(k);axes();if(k==='Enter'&&!running&&!e.repeat){e.preventDefault();card.querySelector('button')?.click()}});addEventListener('keyup',e=>{held.delete(e.key.length===1?e.key.toLowerCase():e.key);axes()});
 function clear(){held.clear();axes()} addEventListener('blur',clear);c.addEventListener('pointercancel',clear);c.addEventListener('pointerdown',e=>{c.setPointerCapture&&c.setPointerCapture(e.pointerId);if(!running&&overlay.hidden)start(false)});
 document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();held.add(k);axes()});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{held.delete(k);axes()}))});
 function circle(x,y,r,fill,stroke){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}}
