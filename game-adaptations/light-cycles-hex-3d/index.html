@@ -1,8 +1,13 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hex Circuit · Cockpit</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030912;color:#e5fbff;font:15px system-ui,sans-serif;height:100dvh;overflow:hidden}canvas{display:block;width:100%;height:100%}#world{position:absolute;inset:0}header,footer,.map,#aim,#panel{position:absolute}header{top:12px;left:12px;right:12px;display:flex;align-items:start;justify-content:space-between;gap:8px;pointer-events:none}header>*{pointer-events:auto}small{display:block;color:#adcad5;letter-spacing:.12em}.badge,.map,#panel{background:#071421e8;border:1px solid #284958;border-radius:12px}.badge{padding:8px 12px}.map{right:12px;top:65px;width:110px;height:110px;padding:5px}button{color:inherit;background:#102836;border:1px solid #4b7181;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer;touch-action:none}select{color:inherit;background:#102836;border:1px solid #4b7181;border-radius:8px;padding:7px;max-width:100%;font:inherit}#choose{display:block;margin:0 auto 9px}button:hover,button:focus-visible{background:#224a60;outline:2px solid #6af2ff}footer{bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}footer button{pointer-events:auto;min-width:84px}#aim{left:50%;top:51%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;text-shadow:0 1px 6px #000}#aim b{font-size:22px;color:#8af5ff}#panel{left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,90%);text-align:center;padding:18px;box-shadow:0 20px 80px #0009}#panel h1{font-size:23px;margin:4px 0}#panel p{color:#bbd1db;line-height:1.35}#go{background:#15586b;font-weight:700;min-width:110px}[hidden]{display:none!important}@media(max-height:420px){#panel{padding:9px}#panel p{margin:5px}.map{width:76px;height:76px}}
+#visor{display:flex;justify-content:center;gap:5px;margin-top:7px;white-space:nowrap}
+#visor span{display:grid;gap:1px;min-width:50px;padding:3px 5px;border:1px solid #3c5968;border-radius:5px;background:#071421dd;color:#b8c9d0;font:10px/1.1 system-ui,sans-serif}
+#visor span.selected{border-color:#77f6ed;color:#d8fffb;background:#103840ee}
+#visor .range{font:700 12px/1 monospace;letter-spacing:2px}
+#visor .danger{color:#ff916e;font-style:normal}
 </style>
-<canvas id=world aria-label="3D racing arena"></canvas><header><div class=badge><strong>HEX CIRCUIT</strong><small id=status></small></div><div><button id=view aria-label="Switch camera">View: Cockpit</button> <button id=pause>Pause</button></div></header><div class=map><canvas id=radar aria-label="Hex arena minimap"></canvas></div><div id=aim><b>·</b><small id=cue></small></div><footer><button id=left aria-label="Turn left">↶ LEFT</button><button id=reset>Retry</button><button id=right aria-label="Turn right">RIGHT ↷</button></footer>
+<canvas id=world aria-label="3D racing arena"></canvas><header><div class=badge><strong>HEX CIRCUIT</strong><small id=status></small></div><div><button id=view aria-label="Switch camera">View: Cockpit</button> <button id=pause>Pause</button></div></header><div class=map><canvas id=radar aria-label="Hex arena minimap"></canvas></div><div id=aim><b>·</b><small id=cue></small><div id=visor aria-label="Static clearance in cells, up to three"></div></div><footer><button id=left aria-label="Turn left">↶ LEFT</button><button id=reset>Retry</button><button id=right aria-label="Turn right">RIGHT ↷</button></footer>
 <section id=panel aria-labelledby=title><small id=eyebrow>COCKPIT / TRAINING</small><h1 id=title>Hex Circuit 3D</h1><p id=desc></p><label id=choose><small>SELECT CIRCUIT</small><select id=level aria-label="Select circuit"></select></label><button id=go>Start</button></section>
 <script>
 'use strict';
@@ -33,7 +38,22 @@ function pause(){if(mode==='play'){mode='paused';ui();}else if(mode==='paused'){
 $('level').innerHTML=boards.map((b,i)=>'<option value='+i+'>'+b.name+'</option>').join('');
 $('level').onchange=()=>{level=Number($('level').value);state=make(level);mode='intro';phase=1;ui();};
 function action(){if(mode==='paused')pause();else if(mode==='win'){level=(level+1)%boards.length;start();}else start();}
+// Read-only clearance from the destination of the current move, not the interpolated pose.
+function sightlines(s){const {q,r,dir}=s.rs[0];return [-1,0,1].map(turn=>{
+ const heading=mod(dir+turn,6),[dq,dr]=dirs[heading],cells=[];
+ for(let n=1;n<=3;n++){
+  const x=q+dq*n,y=r+dr*n,blocked=!inside(x,y,s.b.r)||s.trail.has(key(x,y));
+  cells.push({p:xy(x,y),blocked});if(blocked)break;
+ }
+ return {turn,heading,cells};
+});}
 function ui(){const b=boards[level];$('choose').hidden=mode==='paused';$('level').value=String(level);$('status').textContent=b.name+' · '+(level+1)+'/'+boards.length;$('view').textContent='View: '+(over?'Overhead':'Cockpit');$('pause').textContent=mode==='paused'?'Resume':'Pause';$('panel').hidden=mode==='play';$('aim').hidden=over||mode!=='play';$('cue').textContent=queued<0?'LEFT QUEUED':queued>0?'RIGHT QUEUED':'Q / E · 60°';
+ $('visor').innerHTML=over||mode!=='play'||state.result?'':sightlines(state).map(({turn,cells},i)=>{
+  const blocked=cells[cells.length-1].blocked,clear=cells.length-Number(blocked);
+  const label=['Left','Ahead','Right'][i],selected=queued===turn;
+  return '<span class="'+(selected?'selected':'')+'" aria-label="'+label+(selected?', selected':'')+', '+clear+' clear cell'+(clear===1?'':'s')+(blocked?', then obstruction':' or more')+'">'+
+   label+'<strong class="range" aria-hidden="true">'+ '·'.repeat(clear)+(blocked?'<em class="danger">×</em>':'')+'</strong></span>';
+ }).join('');
  const content={intro:['Hex Circuit 3D','Outlast both riders. Q/E or ←/→ queue one 60° turn. Touch the turn buttons on mobile.','Start'],paused:['Circuit paused','Your heading and queued turn are held.','Resume'],loss:['Circuit broken','A wall or existing trail ended the run.','Retry'],win:['Circuit clear',level+1===boards.length?'All three circuits available again.':'Both rivals are out. Next circuit runs faster.',level+1===boards.length?'Loop to Yard':'Next circuit']}[mode];
  if(content){$('title').textContent=content[0];$('desc').textContent=content[1];$('go').textContent=content[2];}
 }
@@ -64,6 +84,15 @@ function render(){[wpx,hpx]=fit(w,g);const bg=g.createLinearGradient(0,0,0,hpx);
  let objs=cached.slice();
  if(t>0)for(let i=state.edges.length-1;i>=0&&state.edges[i][3]===state.tick;i--){const [a,b,id]=state.edges[i];objs.push(ribbon(a,[mix(a[0],b[0],t),mix(a[1],b[1],t)],id));}
  for(const a of state.rs){if(!a.live||(!over&&!a.id))continue;const [x,y,d]=pose(a,t),c=Math.cos(d),sn=Math.sin(d);objs.push({v:[[x+c*.32,y+sn*.32,.32],[x-c*.21-sn*.20,y-sn*.21+c*.20,.10],[x-c*.21+sn*.20,y-sn*.21-c*.20,.10]],c:colors[a.id],stroke:true});}
+ if(!over&&mode==='play'&&!state.result){
+  const {heading,cells}=sightlines(state)[queued+1],angle=heading*tau/6,c=Math.cos(angle),sn=Math.sin(angle);
+  cells.forEach(({p:[x,y],blocked},i)=>{
+   const back=blocked?.54:.25,half=blocked?.24:.17;
+   const vertex=(u,v)=>[x+c*u-sn*v,y+sn*u+c*v,.07];
+   objs.push({v:[vertex(-back-.035,-half),vertex(-back+.035,-half),vertex(-back+.035,half),vertex(-back-.035,half)],
+    c:blocked?'#ff916edc':['#77f6edbd','#77f6ed8a','#77f6ed57'][i]});
+  });
+ }
  let pieces=[];for(const o of objs){const v=clip(o.v.map(transform));if(v.length>=3)pieces.push({...o,v,z:v.reduce((acc,p)=>acc+p[2],0)/v.length});}pieces.sort((a,b)=>b.z-a.z);
  for(const o of pieces){g.beginPath();o.v.forEach(([x,y,d],i)=>{let ux=wpx/2+x/d*F,uy=hpx*.52-y/d*F;if(i)g.lineTo(ux,uy);else g.moveTo(ux,uy);});g.closePath();g.fillStyle=o.c;g.fill();if(o.stroke){g.strokeStyle='#64889c55';g.lineWidth=.8;g.stroke();}}
  if(!over){g.fillStyle='#050a15b0';g.beginPath();g.moveTo(0,hpx);g.lineTo(wpx*.13,hpx*.83);g.lineTo(wpx*.31,hpx);g.lineTo(wpx*.69,hpx);g.lineTo(wpx*.87,hpx*.83);g.lineTo(wpx,hpx);g.closePath();g.fill();}
