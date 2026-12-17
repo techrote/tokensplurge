@@ -17,7 +17,7 @@ const key=(q,r)=>q+','+r, xy=(q,r)=>[q+r*.5,r*Math.sqrt(3)*.5], inside=(q,r,n)=>
 const boards=[
  {name:'Signal Yard',r:6,ms:720,player:[-3,0,0],opponents:[[1,2,1,[0,0,0]],[2,-2,0,[0,0,0,0]]]},
  {name:'Glass Foundry',r:7,ms:590,player:[-4,1,5],opponents:[[2,3,1,[0,0,1,0,0,0]],[3,-3,0,[0,1,0,-1,0,0,0]]]},
- {name:'Afterburn',r:8,ms:475,player:[-5,2,5],opponents:[[4,-4,1,[0,0,1,0,-1,0,0,1,0,0]],[0,5,4,[0,1,0,0,1,0,-1,0,0,0,0]]]}
+ {name:'Afterburn',r:8,ms:475,player:[-4,1,5],opponents:[[4,-4,1,[0,0,1,0,-1,0,0,1,0,0]],[0,5,4,[0,1,0,0,1,0,-1,0,0,0,0]]]}
 ], colors=['#4ff4eb','#ff5e97','#f8c269'];
 function rider(d,i){return {q:d[0],r:d[1],dir:d[2],plan:d[3]||[],id:i,live:true,from:xy(d[0],d[1]),to:xy(d[0],d[1]),yaw:d[2]*tau/6,oldYaw:d[2]*tau/6};}
 let state,level=0,mode='intro',over=false,queued=0,age=0,phase=0,last=performance.now(),wpx=0,hpx=0;
